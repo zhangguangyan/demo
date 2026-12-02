@@ -23,8 +23,9 @@ jobs:
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_TAG: ${{ github.sha }}
         run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          DOCKER_AUTH_CONFIG=$(jq -cn '{auths: {"ghcr.io": {auth: ([env.GITHUB_ACTOR, env.GH_TOKEN] | join(":") | @base64)}}}')
+          export DOCKER_AUTH_CONFIG
           export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          export IMAGE_TAG="${GITHUB_SHA:0:7}"
           docker compose build --push
