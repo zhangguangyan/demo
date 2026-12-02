@@ -3,7 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'k8s/**'
   pull_request:
+    paths-ignore:
+      - 'k8s/**'
 
 permissions:
   contents: read
@@ -36,6 +40,6 @@ jobs:
         run: |
           export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           export IMAGE_TAG="${GITHUB_SHA:0:7}"
-          docker buildx bake -f compose.yaml \
+          docker buildx bake -f compose.yaml --provenance=false \
             --set '*.platform=linux/amd64' \
             --set '*.platform+=linux/arm64' --push
