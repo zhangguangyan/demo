@@ -1,0 +1,24 @@
+# Platform-owned example. Substitute your installed GatewayClass before applying.
+# This is an HTTP-only demonstration; configure HTTPS and a certificate for production.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: gateway-system
+spec:
+  gatewayClassName: REPLACE_WITH_GATEWAY_CLASS
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: business-demo
