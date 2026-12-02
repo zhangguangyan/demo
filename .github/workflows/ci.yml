@@ -19,13 +19,23 @@ jobs:
           node-version: '22'
       - name: Install dependencies and run tests
         run: npm ci && npm test
+      - uses: docker/setup-qemu-action@v4
+        if: github.event_name == 'push'
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+        if: github.event_name == 'push'
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push service images
         if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          DOCKER_AUTH_CONFIG=$(jq -cn '{auths: {"ghcr.io": {auth: ([env.GITHUB_ACTOR, env.GH_TOKEN] | join(":") | @base64)}}}')
-          export DOCKER_AUTH_CONFIG
           export IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           export IMAGE_TAG="${GITHUB_SHA:0:7}"
-          docker compose build --push
+          docker buildx bake -f compose.yaml \
+            --set '*.platform=linux/amd64' \
+            --set '*.platform+=linux/arm64' --push
