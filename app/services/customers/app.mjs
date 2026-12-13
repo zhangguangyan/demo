@@ -4,7 +4,7 @@ import { customerParams } from '../../lib/contracts.mjs';
 export function buildCustomers(env = process.env, options = {}) {
   const server = app('customers', options);
   const pool = new pg.Pool({
-    host: env.PGHOST ?? 'pg-0.pg',
+    host: env.PGHOST ?? 'pg-0.pg.default.svc',
     database: 'demo_db',
     user: env.POSTGRES_USER,
     password: env.POSTGRES_PASSWORD,
