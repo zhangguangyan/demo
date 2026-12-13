@@ -18,6 +18,8 @@ Locally, clients connect directly to the application gateway. Orders calls Custo
 
 ## Quick start: Docker Compose
 
+Customers reads from the `customers` table in `demo_db`. Apply the migrations in `db/migrations` and export `POSTGRES_USER` and `POSTGRES_PASSWORD` before starting the stack. The database host defaults to `pg-0.pg`. For Compose or a local Node process, set `PGHOST` to a database address reachable from that environment and `PGPORT` if it uses a port other than 5432. The Kubernetes Deployment reads the credentials from the `pg` Secret in `business-demo`.
+
 ```sh
 docker compose up --build -d
 docker compose logs -f gateway
@@ -26,6 +28,7 @@ docker compose logs -f gateway
 In another terminal:
 
 ```sh
+curl http://localhost:8080/api/customers
 curl http://localhost:8080/api/customers/c001
 curl -i http://localhost:8080/api/orders \
   -H 'Content-Type: application/json' \
@@ -47,7 +50,7 @@ npm install
 npm test
 ```
 
-This starts four real HTTP listeners on ephemeral loopback ports, runs six public API checks and two dependency-failure checks, and closes the listeners. No container runtime or cluster is necessary. Fastify schema validation returns HTTP 400 for invalid input.
+This starts four real HTTP listeners on ephemeral loopback ports, runs the public API and dependency-failure checks, and closes the listeners. No container runtime or cluster is necessary. Fastify schema validation returns HTTP 400 for invalid input.
 
 To test an already running deployment:
 
@@ -56,7 +59,9 @@ npm run test:e2e
 BASE_URL=http://127.0.0.1:8080 npm run test:e2e
 ```
 
-The external E2E suite runs the six non-destructive public checks (payments are simulated). Optional `HTTP_HOST=demo.example.test` sets the HTTP Host header for testing a Gateway API listener.
+The external E2E suite runs the public API checks (payments are simulated). Optional `HTTP_HOST=demo.example.test` sets the HTTP Host header for testing a Gateway API listener.
+
+On pull requests and pushes to `master`, [GitHub Actions](.github/workflows/ci.yml) runs `npm ci && npm test` on Node.js 22. After tests pass on `master`, `docker compose build --push` publishes all four images to `ghcr.io/<owner>/<repository>/<service>:<commit-sha>`.
 
 To run four separate processes manually, use four terminals after `npm install`:
 
@@ -89,11 +94,7 @@ The application gateway is deliberately a small JSON API gateway, not a general 
 Build and make all images available on the cluster nodes. For a registry reachable by the cluster, replace the example registry below with your own:
 
 ```sh
-REGISTRY=registry.example.com/business-demo
-for service in gateway orders customers payments; do
-  docker build --build-arg SERVICE="$service" -t "$REGISTRY/$service:0.2.0" .
-  docker push "$REGISTRY/$service:0.2.0"
-done
+IMAGE_PREFIX=registry.example.com/business-demo docker compose build --push
 ```
 
 For mixed ARM64/AMD64 clusters, build and push a multi-architecture image for each service using `docker buildx build --platform linux/amd64,linux/arm64 --push ...` instead. Edit `k8s/base/kustomization.yaml` to add these image overrides (replace the registry):
@@ -134,6 +135,4 @@ The HTTPRoute maps `/api` to the application gateway alone. The platform has no 
 
 ## Scope and validation
 
-This teaching sample deliberately omits authentication/authorisation, real payments, databases, idempotency, distributed transactions, production network policies, HA replicas and full tracing. Configure appropriate security controls, workload identities, timeouts and reliability patterns before production. The single shared package and Dockerfile simplify the sample; images contain the small source tree but start separate services. The npm dependency is constrained to Fastify 5; generate and commit `package-lock.json` with `npm install` for repeatable builds.
-
-The source was checked with `node --check` and configuration parsed/checked structurally. Runtime tests were not executed during generation because the npm registry was unreachable and Fastify was not installed. Docker/Kubernetes were unavailable. Run the commands above to verify the sample in your environment.
+This teaching sample deliberately omits authentication/authorisation, real payments, idempotency, distributed transactions, production network policies, HA replicas and full tracing. Configure appropriate security controls, workload identities, timeouts and reliability patterns before production. The single shared package and Dockerfile simplify the sample; images contain the small source tree but start separate services.

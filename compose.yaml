@@ -5,6 +5,11 @@ x-healthcheck: &healthcheck
   retries: 12
 
 services:
+  db-migration:
+    image: ${IMAGE_PREFIX:-business-demo}/db-migration:${IMAGE_TAG:-0.2.0}
+    build: ./db
+    profiles: [migration]
+
   gateway:
     image: ${IMAGE_PREFIX:-business-demo}/gateway:${IMAGE_TAG:-0.2.0}
     build:
@@ -46,6 +51,11 @@ services:
       context: .
       args:
         SERVICE: customers
+    environment:
+      - PGHOST
+      - PGPORT
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
     healthcheck: *healthcheck
 
   payments:

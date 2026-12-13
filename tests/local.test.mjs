@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import pg from 'pg';
 import { buildGateway } from '../app/gateway/app.mjs';
 import { buildCustomers } from '../app/services/customers/app.mjs';
 import { buildPayments } from '../app/services/payments/app.mjs';
@@ -16,6 +17,13 @@ test('complete application over real HTTP, without Docker or Kubernetes', async 
   const closed = new Set();
   async function close(server) { if (!closed.has(server)) { await server.close(); closed.add(server); } }
   try {
+    const customersFixture = [
+      { id: 'c001', name: 'Demo Customer' },
+      { id: 'c002', name: 'Alex Chen' },
+    ];
+    t.mock.method(pg.Pool.prototype, 'query', async (_sql, [id] = []) => ({
+      rows: id === undefined ? customersFixture : customersFixture.filter(customer => customer.id === id),
+    }));
     const customers = buildCustomers({}, options);
     const payments = buildPayments({}, options);
     const CUSTOMER_API_URL = await start(customers);
@@ -28,6 +36,12 @@ test('complete application over real HTTP, without Docker or Kubernetes', async 
     const cases = [];
     checks((name, fn) => cases.push([name, fn]), call);
     for (const [name, fn] of cases) await t.test(name, fn);
+    await t.test('empty customer table returns an empty list', async t => {
+      t.mock.method(pg.Pool.prototype, 'query', async () => ({ rows: [] }));
+      const r = await call('GET', '/api/customers');
+      assert.equal(r.status, 200);
+      assert.deepEqual(r.body, []);
+    });
     await t.test('unavailable payments returns 503', async () => {
       await close(payments);
       const r = await call('POST', '/api/orders', validOrder);

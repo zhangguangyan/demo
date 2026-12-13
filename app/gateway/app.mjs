@@ -15,6 +15,7 @@ export function buildGateway(env = process.env, options = {}) {
   // Explicit public API: payments is intentionally not exposed.
   server.post('/api/orders', { schema: { body: orderBody } },
     (req, reply) => forward(req, reply, orders, '/orders'));
+  server.get('/api/customers', (req, reply) => forward(req, reply, customers, '/customers'));
   server.get('/api/customers/:id', { schema: { params: customerParams } },
     (req, reply) => forward(req, reply, customers, `/customers/${encodeURIComponent(req.params.id)}`));
   return server;

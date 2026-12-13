@@ -1,0 +1,29 @@
+-- migrate:up
+INSERT INTO customers (id, name) VALUES
+    ('c001', 'Demo Customer'),
+    ('c002', 'Alex Chen'),
+    ('c003', 'Priya Shah'),
+    ('c004', 'Sam Taylor');
+
+INSERT INTO orders (order_id, customer_id, amount_cents, status) VALUES
+    ('00000000-0000-4000-8000-000000000001', 'c001', 2599, 'confirmed'),
+    ('00000000-0000-4000-8000-000000000002', 'c002', 4500, 'confirmed'),
+    ('00000000-0000-4000-8000-000000000003', 'c003', 1250, 'confirmed');
+
+INSERT INTO payments (payment_id, order_id, status) VALUES
+    ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'approved'),
+    ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002', 'approved'),
+    ('10000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000003', 'approved');
+
+-- migrate:down
+DELETE FROM payments WHERE payment_id IN (
+    '10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000003'
+);
+DELETE FROM orders WHERE order_id IN (
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000003'
+);
+DELETE FROM customers WHERE id IN ('c001', 'c002', 'c003', 'c004');

@@ -10,9 +10,17 @@ export function api(base, host) {
   };
 }
 export function checks(test, call) {
+  test('list customers', async () => {
+    const r = await call('GET', '/api/customers');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.filter(customer => ['c001', 'c002'].includes(customer.id)), [
+      { id: 'c001', name: 'Demo Customer' },
+      { id: 'c002', name: 'Alex Chen' },
+    ]);
+  });
   test('retrieve customer', async () => {
-    const r = await call('GET', '/api/customers/c001');
-    assert.equal(r.status, 200); assert.equal(r.body.id, 'c001');
+    const r = await call('GET', '/api/customers/c002');
+    assert.equal(r.status, 200); assert.deepEqual(r.body, { id: 'c002', name: 'Alex Chen' });
     assert.match(r.headers.get('x-request-id'), /^[0-9a-f-]{36}$/i);
   });
   test('create order and process payment', async () => {
